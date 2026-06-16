@@ -13,23 +13,25 @@ contract FundMe {
     mapping(address => uint256) public addressToAmountFunded;
     address[] public funders;
 
+    address public immutable i_priceFeed;
+
     // Could we make this constant?  /* hint: no! We should make it immutable! */
     address public immutable I_OWNER;
     uint256 public constant MINIMUM_USD = 5 * 10 ** 18;
 
-    constructor() {
+    constructor(address _priceFeed) {
         I_OWNER = msg.sender;
+        i_priceFeed = _priceFeed;
     }
 
     function fund() public payable {
-        require(msg.value.getConversionRate() >= MINIMUM_USD, "You need to spend more ETH!");
-        // require(PriceConverter.getConversionRate(msg.value) >= MINIMUM_USD, "You need to spend more ETH!");
+        require(msg.value.getConversionRate(i_priceFeed) >= MINIMUM_USD, "You need to spend more ETH!");
         addressToAmountFunded[msg.sender] += msg.value;
         funders.push(msg.sender);
     }
 
     function getVersion() public view returns (uint256) {
-        AggregatorV3Interface priceFeed = AggregatorV3Interface(0x694AA1769357215DE4FAC081bf1f309aDC325306);
+        AggregatorV3Interface priceFeed = AggregatorV3Interface(i_priceFeed);
         return priceFeed.version();
     }
 
@@ -79,6 +81,14 @@ contract FundMe {
     receive() external payable {
         fund();
     }
+
+    function getAddressToAmountFunded(address fundingAddress) public view returns (uint256) {
+        return addressToAmountFunded[fundingAddress];
+    }
+
+    function getFunder(uint256 index) public view returns (address) {
+        return funders[index];
+    }
 }
 
 // Concepts we didn't cover yet (will cover in later sections)
@@ -89,3 +99,5 @@ contract FundMe {
 // 5. abi.encode / decode
 // 6. Hash with keccak256
 // 7. Yul / Assembly
+
+
